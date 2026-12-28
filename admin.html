@@ -1,0 +1,24 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Painel do cardápio | Terraço Nordestino</title>
+<style>*{box-sizing:border-box}body{font:16px/1.6 system-ui,sans-serif;background:#f4f0e8;color:#20201d;max-width:720px;margin:auto;padding:24px}h1,h2{font-family:Georgia,serif;font-weight:400}label{display:block;margin:12px 0}input:not([type=file]),select,textarea{display:block;width:100%;padding:11px;border:1px solid #c9b9a2;font:inherit;background:#fff}button,.f{padding:11px 16px;margin:4px 4px 4px 0;border:0;background:#375343;color:#fff;font:600 14px system-ui;cursor:pointer}.del{background:#a8431d}li{display:flex;gap:12px;align-items:center;border-bottom:1px solid #c9b9a2;padding:10px 0}li div{flex:1}ul{padding:0}img{width:60px;height:60px;object-fit:cover}#aviso{color:#a8431d;font-weight:600}button:hover,.del:hover{background:#e39a60;color:#20201d}</style></head><body>
+<h1>Painel do cardápio</h1><p>As alterações ficam salvas como rascunho neste navegador. Para aparecerem no site, clique em <b>Baixar cardapio.js</b> e substitua o arquivo na hospedagem.</p><p id="aviso" role="status"></p>
+<form id="f"><h2 id="t">Novo prato</h2><label>Nome<input name="nome" required></label><label>Categoria<select name="categoria"><option>Entradas e petiscos<option>Pratos principais<option>Grill<option>Acompanhamentos<option>Bebidas<option>Coquetéis</select></label><label>Descrição<textarea name="descricao"></textarea></label><label>Preço<input name="preco" placeholder="R$ 00,00"></label><label>Foto (opcional)<input type="file" id="foto" accept="image/*"></label><button>Salvar prato</button><button type="button" id="cancel">Limpar</button></form>
+<h2>Pratos cadastrados</h2><ul id="l"></ul><button id="exp">Baixar cardapio.js</button><label>Restaurar de um cardapio.js<input type="file" id="imp" accept=".js"></label>
+<script src="cardapio.js"></script>
+<script>
+const $=s=>document.querySelector(s),f=$('#f'),E=f.elements,esc=v=>String(v||'').replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
+let P=window.PRATOS||[],id=null,foto='';
+try{P=JSON.parse(localStorage.getItem('pratos'))||P}catch(e){}
+const aviso=m=>$('#aviso').textContent=m;
+function salvar(){try{localStorage.setItem('pratos',JSON.stringify(P))}catch(e){aviso('Não foi possível salvar neste navegador. Baixe o cardapio.js antes de fechar.')}lista()}
+function lista(){$('#l').innerHTML=P.map(p=>`<li>${p.foto?`<img src="${esc(p.foto)}" alt="">`:''}<div><b>${esc(p.nome)}</b> ${esc(p.preco)}<br><small>${esc(p.categoria)}</small></div><button data-e="${esc(p.id)}">Editar</button><button class="del" data-d="${esc(p.id)}">Apagar</button></li>`).join('')||'<li>Nenhum prato cadastrado. Use o formulário acima.</li>'}
+function limpar(){f.reset();id=null;foto='';$('#t').textContent='Novo prato'}
+f.onsubmit=e=>{e.preventDefault();const p={id:id||String(Date.now()),nome:E.nome.value.trim(),categoria:E.categoria.value,descricao:E.descricao.value.trim(),preco:E.preco.value.trim(),foto};const i=P.findIndex(x=>x.id===p.id);i<0?P.push(p):P[i]=p;aviso('Prato salvo.');salvar();limpar()};
+$('#cancel').onclick=limpar;
+$('#l').onclick=e=>{const{e:ed,d}=e.target.dataset;
+ if(ed){const p=P.find(x=>x.id===ed);['nome','categoria','descricao','preco'].forEach(k=>E[k].value=p[k]);id=p.id;foto=p.foto;$('#t').textContent='Editar prato';f.scrollIntoView()}
+ if(d){if(e.target.textContent!=='Confirmar exclusão'){e.target.textContent='Confirmar exclusão';return}P=P.filter(x=>x.id!==d);if(id===d)limpar();aviso('Prato apagado.');salvar()}};
+$('#foto').onchange=e=>{const file=e.target.files[0];if(!file)return;const im=new Image();im.onload=()=>{const k=Math.min(1,600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);foto=c.toDataURL('image/jpeg',.8);URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(file)};
+$('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['window.PRATOS='+JSON.stringify(P)+';'],{type:'text/javascript'}));a.download='cardapio.js';a.click()};
+$('#imp').onchange=async e=>{try{const t=await e.target.files[0].text();P=JSON.parse(t.slice(t.indexOf('=')+1).trim().replace(/;$/,''));salvar();aviso('Cardápio restaurado.')}catch(x){aviso('Arquivo inválido. Escolha um cardapio.js baixado neste painel.')}};
+lista();
+</script></body></html>
